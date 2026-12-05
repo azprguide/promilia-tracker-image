@@ -399,6 +399,19 @@ def on_message(data):
     return json.dumps({'t': 'gacha', 'v': 3, 'app': 'promilia-tracker', 'src': 'ocr', 'uid': uid, 'records': out}, ensure_ascii=False, separators=(',', ':'))
 
 
+def clear():
+    """관측 기록 삭제하기 (2.4.1 · 12-05 사용자 지시): 이 PC 의 기록 파일을 지우고 처음부터 다시 모음 (UID 는 남김)"""
+    with GH.lock:
+        GH.data = {'v': 1, 'app': 'promilia-tracker2', 'uid': GH.data.get('uid', ''), 'types': {}}; GH.chain = None
+        for p in (GH.path, GH.path + '.tmp'):
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+    if GH.St is not None:
+        GH.St.gacha_count = 0; GH.St.gacha_status = '관측 기록을 모두 지웠어요 — 게임에서 기록 화면을 열면 다시 모아요'
+
+
 def start(St, here, game_rect):
     GH.St = St; GH.path = os.path.join(here, 'promilia-tracker2-gacha.json'); load()
     St.gacha_count = count(); St.gacha_status = ''

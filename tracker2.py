@@ -23,7 +23,7 @@ MAP_URL = 'https://azprguide.xyz/map'   # 11-27: 사이트 새 주소 (지도 �
 REPO = 'azprguide/promilia-tracker-image'   # 12-05: 저장소 이름 바뀜(promilia-tracker → promilia-tracker-image · 옛 이름은 GitHub 가 넘겨줌)
 TAG_PREFIX = ''
 ORIGINS = ('https://azur-promilia.pages.dev', 'https://azprguide.xyz', 'https://www.azprguide.xyz', 'http://localhost:8791', 'http://127.0.0.1:8791')   # 11-27: 새 도메인 azprguide.xyz 추가   # 이 사이트에서만 연결 허용
-WINDOW_TITLE = 'AzurPromilia'
+WINDOW_TITLES = ('AzurPromilia', 'AzurPromiliaJP')   # 앞의 제목 우선
 HERE = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, 'frozen', False) else __file__))
 CFG_PATH = os.path.join(HERE, 'promilia-tracker2.json')
 u32 = ctypes.windll.user32
@@ -104,9 +104,13 @@ def setstate(s, msg=''):
     St.state, St.msg = s, msg
 
 
+def find_game():
+    return next(filter(None, (u32.FindWindowW(None, t) for t in WINDOW_TITLES)), None)
+
+
 def game_rect():
     """게임 창의 화면 안쪽 영역 (x, y, w, h) — 없거나 최소화면 None"""
-    h = u32.FindWindowW(None, WINDOW_TITLE); St.hwnd = h
+    h = find_game(); St.hwnd = h
     if not h or u32.IsIconic(h):
         return None
     rc = W.RECT(); pt = W.POINT(0, 0)
@@ -307,7 +311,7 @@ def main():
         gui.App(St, save_cfg, {'app': APP, 'ver': VER, 'port': PORT, 'map': MAP_URL, 'ico': ico, 'admin': lambda: True, 'diag': diag,
                                'upd': upd, 'repo_url': upd.repo_page(), 'remote': {'new_code': __import__('relay').new_code}, 'toggles': [('auto', '게임 창 자동 찾기'), ('stats', '인식 통계 익명으로 보내기')],
                                'gacha_clear': gacha_ocr.clear if 'gacha_ocr' in sys.modules else None, 'updated': UPDATED,
-                               'game_alive': lambda: bool(u32.FindWindowW(None, WINDOW_TITLE)),   # 2.4.1 게임을 끄면 트래커도 종료 (창이 최소화돼도 있으면 켜진 것)
+                               'game_alive': lambda: bool(find_game()),   # 2.4.1 게임을 끄면 트래커도 종료 (창이 최소화돼도 있으면 켜진 것)
                                'info': f'웹소켓 ws://127.0.0.1:{PORT} · 연결 허용: azprguide.xyz · azur-promilia.pages.dev\n게임 화면의 미니맵만 캡처해요 (메모리 읽기 없음 · 화면은 PC 밖으로 보내지 않음)\n인식 통계: 성공 · 실패 횟수와 이유 · 지도 이름 · 화면 해상도만 15분마다 익명으로 보내요 (위치 · 화면 없음 · 위 스위치로 끌 수 있음)\n다른 기기 연결: 켜 둔 동안만 위치를 사이트 서버(azprguide.xyz)를 거쳐 코드로 연결한 기기에 전달해요 (저장하지 않음)'}).run()
 
 
